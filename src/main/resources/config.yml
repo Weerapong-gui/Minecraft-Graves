@@ -1,0 +1,6 @@
+# How long a grave lasts, in minutes of server uptime (time while the server is off does not count)
+minutes: 60
+# Worlds where dying leaves no grave (normal drops instead)
+disabled-worlds: []
+# How long the action-bar guide stays after right-clicking a grave paper
+guide-seconds: 30

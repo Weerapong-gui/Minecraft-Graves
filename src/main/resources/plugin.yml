@@ -1,0 +1,6 @@
+name: Graves
+version: 1.0.0
+main: th.park.graves.Graves
+api-version: '26.3'
+depend: [packetevents]
+description: On death, items and XP go into a skull grave for an hour; a paper guides you back
