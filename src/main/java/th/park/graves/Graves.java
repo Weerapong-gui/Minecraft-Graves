@@ -69,7 +69,11 @@ public final class Graves extends JavaPlugin {
                     notices.show(owner, Component.text("หลุมศพเหลือเวลา 1 นาที!", NamedTextColor.RED));
             }
             if (g.remainingMs <= 0) expire(g);
-            else holograms.update(g);
+            else {
+                World w = Bukkit.getWorld(g.world);
+                if (w != null && w.isChunkLoaded(g.x >> 4, g.z >> 4)) GraveBlocks.ensure(w, g, getLogger());
+                holograms.update(g);
+            }
         }
         if (++saveCounter >= 30) { saveCounter = 0; store.saveAll(); }
     }
@@ -83,8 +87,9 @@ public final class Graves extends JavaPlugin {
         w.getChunkAt(g.x >> 4, g.z >> 4); // loads it if needed so the drops really land
         holograms.remove(g);
         GraveBlocks.remove(w, g, false); // keep the support so nothing falls into lava or the void
+        GraveBlocks.supportIfOpen(w, g); // e.g. a grave whose support was lost: put one under the drops now
         Location at = new Location(w, g.x + 0.5, g.y + 0.1, g.z + 0.5);
-        for (ItemStack it : g.items.values()) w.dropItemNaturally(at, it);
+        for (ItemStack it : g.items.values()) dropStill(at, it);
         if (g.xp > 0) w.spawn(at, ExperienceOrb.class, o -> o.setExperience(g.xp));
         papers.removeFor(g.owner, g.id);
         guide.graveClosed(g.id);
@@ -92,6 +97,11 @@ public final class Graves extends JavaPlugin {
         Player owner = Bukkit.getPlayer(g.owner);
         if (owner != null)
             notices.show(owner, Component.text("หลุมศพหมดเวลา ของร่วงที่ " + g.x + ", " + g.y + ", " + g.z, NamedTextColor.RED));
+    }
+
+    /** Drops an item exactly at {@code at} without the usual random push, so it stays on a 1x1 support block. */
+    static void dropStill(Location at, ItemStack it) {
+        at.getWorld().dropItem(at, it, e -> e.setVelocity(new org.bukkit.util.Vector()));
     }
 
     public GraveStore store() { return store; }

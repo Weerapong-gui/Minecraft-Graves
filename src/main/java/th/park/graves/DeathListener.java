@@ -40,6 +40,7 @@ public final class DeathListener implements Listener {
         for (int i = 0; i < contents.length; i++) {
             ItemStack it = contents[i];
             if (it == null || it.isEmpty() || it.containsEnchantment(Enchantment.VANISHING_CURSE)) continue;
+            if (Papers.graveId(it) != null) continue; // papers of older graves are handed out again on respawn
             items.put(i, it.clone());
         }
         int xp = p.calculateTotalExperiencePoints();
@@ -54,8 +55,9 @@ public final class DeathListener implements Listener {
         }
         // only the items we keep leave the drop list; anything else (crafting grid, cursor, other plugins) drops as usual
         List<ItemStack> kept = new ArrayList<>(items.values());
-        for (Iterator<ItemStack> it = e.getDrops().iterator(); it.hasNext() && !kept.isEmpty(); ) {
+        for (Iterator<ItemStack> it = e.getDrops().iterator(); it.hasNext(); ) {
             ItemStack d = it.next();
+            if (Papers.graveId(d) != null) { it.remove(); continue; }
             for (int i = 0; i < kept.size(); i++) {
                 if (kept.get(i).equals(d)) { kept.remove(i); it.remove(); break; }
             }
@@ -70,9 +72,16 @@ public final class DeathListener implements Listener {
         Grave g = new Grave(UUID.randomUUID(), p.getUniqueId(), p.getName(), w.getName(), spot.x(), spot.y(), spot.z(),
             spot.support() && needsSupport(w.getBlockAt(spot.x(), spot.y() - 1, spot.z()), w),
             items, xp, System.currentTimeMillis(), plugin.lifetimeMs(), false);
+        for (Grave older : plugin.store().of(p.getUniqueId())) {
+            older.paperGiven = false;
+            plugin.store().save(older);
+        }
         GraveBlocks.place(w, g, p.getFacing());
         plugin.store().add(g);
         plugin.holograms().update(g);
+        // write the now-empty inventory to disk at once: a crash before the next autosave must not leave the items
+        // both in the grave and back in the player's file
+        org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> { if (p.isOnline()) p.saveData(); });
     }
 
     /** Only lava, air, water or the void floor get a support block; never replace a solid block. */

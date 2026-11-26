@@ -47,6 +47,35 @@ public final class GraveBlocks implements Listener {
         }
     }
 
+    private static final java.util.Set<java.util.UUID> warned = new java.util.HashSet<>();
+
+    /**
+     * After a crash the chunk may come back without the skull (or its support): put them back while the cell is
+     * free, lava or water. A player block there is never replaced; that grave is logged and can still expire.
+     */
+    public static void ensure(World w, Grave g, java.util.logging.Logger log) {
+        Block b = w.getBlockAt(g.x, g.y, g.z);
+        if (b.getType() == GRAVE) return;
+        if (DeathListener.kind(b) == th.park.graves.logic.GraveSpot.Kind.SOLID) {
+            if (warned.add(g.id)) log.warning("grave " + g.id + " of " + g.ownerName + " at " + g.key() + " is covered by " + b.getType());
+            return;
+        }
+        if (g.support) {
+            Block s = w.getBlockAt(g.x, g.y - 1, g.z);
+            if (DeathListener.kind(s) != th.park.graves.logic.GraveSpot.Kind.SOLID) s.setType(SUPPORT, false);
+        }
+        b.setType(GRAVE, false);
+    }
+
+    /** Places a support block under the grave when the column below is open to lava or the void. */
+    public static void supportIfOpen(World w, Grave g) {
+        boolean open = th.park.graves.logic.GraveSpot.openBelow((x, y, z) -> DeathListener.kind(w.getBlockAt(x, y, z)),
+            g.x, g.y, g.z, w.getMinHeight());
+        Block s = w.getBlockAt(g.x, g.y - 1, g.z);
+        if (open && s.getY() >= w.getMinHeight() && DeathListener.kind(s) != th.park.graves.logic.GraveSpot.Kind.SOLID)
+            s.setType(SUPPORT, false);
+    }
+
     boolean isGrave(Block b) { return store.at(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()) != null; }
 
     boolean isProtected(Block b) {

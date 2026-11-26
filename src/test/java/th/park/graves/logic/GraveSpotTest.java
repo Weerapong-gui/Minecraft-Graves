@@ -14,7 +14,10 @@ class GraveSpotTest {
         public Kind kind(int x, int y, int z) { return m.getOrDefault(x + "," + y + "," + z, def); }
     }
 
-    @Test void freeCellUsedAsIs() { assertEquals(new Spot(5, 64, 5, false), GraveSpot.find(new W(), 5, 64, 5, -64, 320)); }
+    @Test void freeCellUsedAsIs() {
+        W w = new W().set(5, 63, 5, Kind.SOLID); // standing on the ground
+        assertEquals(new Spot(5, 64, 5, false), GraveSpot.find(w, 5, 64, 5, -64, 320));
+    }
 
     @Test void solidCellMovesToNearestFree() {
         W w = new W();
@@ -38,7 +41,7 @@ class GraveSpotTest {
     }
 
     @Test void waterCellIsFine() {
-        W w = new W().set(1, 50, 1, Kind.WATER);
+        W w = new W().set(1, 50, 1, Kind.WATER).set(1, 49, 1, Kind.SOLID);
         assertEquals(new Spot(1, 50, 1, false), GraveSpot.find(w, 1, 50, 1, -64, 320));
     }
 
@@ -47,12 +50,41 @@ class GraveSpotTest {
     }
 
     @Test void aboveBuildLimitClamps() {
-        assertEquals(new Spot(3, 319, 3, false), GraveSpot.find(new W(), 3, 400, 3, -64, 320));
+        W w = new W().set(3, 318, 3, Kind.SOLID);
+        assertEquals(new Spot(3, 319, 3, false), GraveSpot.find(w, 3, 400, 3, -64, 320));
     }
 
     @Test void nothingFreeGivesNull() {
         W w = new W();
         w.def = Kind.SOLID;
         assertNull(GraveSpot.find(w, 0, 64, 0, -64, 320));
+    }
+
+    @Test void openBelowOverVoid() {
+        // End: died in mid-air at y=50, nothing below down to the floor of the world
+        assertTrue(GraveSpot.openBelow(new W(), 0, 50, 0, 0));
+    }
+
+    @Test void openBelowOverLava() {
+        W w = new W();
+        w.set(0, 40, 0, Kind.LAVA);
+        assertTrue(GraveSpot.openBelow(w, 0, 50, 0, -64));
+    }
+
+    @Test void groundBelowIsNotOpen() {
+        W w = new W();
+        w.set(0, 45, 0, Kind.SOLID);
+        assertFalse(GraveSpot.openBelow(w, 0, 50, 0, -64));
+    }
+
+    @Test void waterAboveGroundIsNotOpen() {
+        W w = new W();
+        for (int y = 46; y < 50; y++) w.set(0, y, 0, Kind.WATER);
+        w.set(0, 45, 0, Kind.SOLID);
+        assertFalse(GraveSpot.openBelow(w, 0, 50, 0, -64));
+    }
+
+    @Test void midAirOverVoidGetsSupport() {
+        assertEquals(new Spot(0, 50, 0, true), GraveSpot.find(new W(), 0, 50, 0, 0, 256));
     }
 }

@@ -63,6 +63,7 @@ public final class PlayerListener implements Listener {
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         UUID id = Papers.graveId(e.getItem());
         if (id == null) return;
+        e.setCancelled(true); // the paper is for navigating, not for using the block it points at
         Player p = e.getPlayer();
         Grave g = plugin.store().byId(id);
         if (g == null) {

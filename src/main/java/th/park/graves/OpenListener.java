@@ -56,11 +56,9 @@ public final class OpenListener implements Listener {
         if (g == null) return; // someone else opened it this tick
         World w = Bukkit.getWorld(g.world);
         plugin.holograms().remove(g);
-        if (w != null) GraveBlocks.remove(w, g, true);
-        Location feet = safeDrop(p, g, w);
         boolean owner = p.getUniqueId().equals(g.owner);
-        int dropped = 0;
         PlayerInventory inv = p.getInventory();
+        List<ItemStack> leftovers = new ArrayList<>();
         if (owner) {
             ItemStack[] now = inv.getContents();
             boolean[] occupied = new boolean[RestorePlan.SLOTS];
@@ -68,13 +66,20 @@ public final class OpenListener implements Listener {
             int[] slots = g.items.keySet().stream().mapToInt(Integer::intValue).toArray();
             RestorePlan plan = RestorePlan.of(occupied, slots);
             for (Map.Entry<Integer, Integer> m : plan.moves().entrySet()) inv.setItem(m.getValue(), g.items.get(m.getKey()));
-            for (int s : plan.drops()) { p.getWorld().dropItem(feet, g.items.get(s)); dropped++; }
+            for (int s : plan.drops()) leftovers.add(g.items.get(s));
         } else {
-            List<ItemStack> all = new ArrayList<>(g.items.values());
-            var left = inv.addItem(all.toArray(new ItemStack[0]));
-            for (ItemStack it : left.values()) { p.getWorld().dropItem(feet, it); dropped++; }
+            var left = inv.addItem(new ArrayList<>(g.items.values()).toArray(new ItemStack[0]));
+            leftovers.addAll(left.values());
         }
+        // leftovers go to the player's feet when they stand over solid ground; otherwise onto the grave spot,
+        // whose support block then stays so nothing falls into lava or the void
+        boolean feetSafe = safeFeet(p);
+        Location dropAt = feetSafe || w == null ? p.getLocation() : new Location(w, g.x + 0.5, g.y + 0.1, g.z + 0.5);
+        if (w != null) GraveBlocks.remove(w, g, feetSafe || leftovers.isEmpty());
+        for (ItemStack it : leftovers) Graves.dropStill(dropAt, it);
+        int dropped = leftovers.size();
         if (g.xp > 0) p.giveExp(g.xp, false);
+        p.saveData(); // the items now belong to the player's file: a crash must not lose them
         p.getWorld().playSound(p.getLocation(), Sound.BLOCK_BONE_BLOCK_BREAK, 1f, 0.8f);
         plugin.papers().removeFor(g.owner, g.id);
         plugin.guide().graveClosed(g.id);
@@ -89,11 +94,12 @@ public final class OpenListener implements Listener {
         }
     }
 
-    /** Where leftovers drop: at the player's feet, or on top of the grave spot if the feet are in lava or the void. */
-    private static Location safeDrop(Player p, Grave g, World w) {
+    /** Feet not in lava and solid ground below before any lava or the bottom of the world. */
+    private static boolean safeFeet(Player p) {
         Location l = p.getLocation();
-        Block feet = l.getBlock();
-        if (l.getY() >= p.getWorld().getMinHeight() && feet.getType() != Material.LAVA) return l;
-        return w == null ? l : new Location(w, g.x + 0.5, g.y + 0.1, g.z + 0.5);
+        World w = p.getWorld();
+        if (l.getY() < w.getMinHeight() || l.getBlock().getType() == Material.LAVA) return false;
+        return !th.park.graves.logic.GraveSpot.openBelow((x, y, z) -> DeathListener.kind(w.getBlockAt(x, y, z)),
+            l.getBlockX(), l.getBlockY() + 1, l.getBlockZ(), w.getMinHeight());
     }
 }

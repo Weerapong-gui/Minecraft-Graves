@@ -25,7 +25,7 @@ public final class GraveSpot {
             if (top == Kind.FREE || top == Kind.WATER) return new Spot(x, y, z, true);
             support = true;
         }
-        if (usable(w.kind(x, y, z))) return new Spot(x, y, z, support);
+        if (usable(w.kind(x, y, z))) return new Spot(x, y, z, support || openBelow(w, x, y, z, minY));
         List<int[]> cells = new ArrayList<>();
         for (int dx = -RADIUS; dx <= RADIUS; dx++)
             for (int dy = -RADIUS; dy <= RADIUS; dy++)
@@ -39,7 +39,20 @@ public final class GraveSpot {
         int[] c = cells.get(0);
         int ny = y + c[1];
         boolean overLava = w.kind(x + c[0], ny - 1, z + c[2]) == Kind.LAVA;
-        return new Spot(x + c[0], ny, z + c[2], overLava || (support && c[1] == 0));
+        return new Spot(x + c[0], ny, z + c[2], overLava || (support && c[1] == 0) || openBelow(w, x + c[0], ny, z + c[2], minY));
+    }
+
+    /**
+     * True when nothing solid is under (x,y,z) before lava or the bottom of the world: items dropped there
+     * would be lost, so the grave needs a support block. Water and air above solid ground are fine.
+     */
+    public static boolean openBelow(World w, int x, int y, int z, int minY) {
+        for (int yy = y - 1; yy >= minY; yy--) {
+            Kind k = w.kind(x, yy, z);
+            if (k == Kind.SOLID) return false;
+            if (k == Kind.LAVA) return true;
+        }
+        return true;
     }
 
     private static boolean usable(Kind k) { return k == Kind.FREE || k == Kind.WATER; }
