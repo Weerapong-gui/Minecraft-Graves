@@ -1,0 +1,8 @@
+{
+  "near_distance": 64,
+  "far_distance": 512,
+  "sprites": [
+    "graves:grave_0",
+    "graves:grave_1"
+  ]
+}
