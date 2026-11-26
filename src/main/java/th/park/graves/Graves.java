@@ -28,7 +28,7 @@ public final class Graves extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        lifetimeMs = Math.max(1, getConfig().getLong("minutes", 60)) * 60_000L;
+        lifetimeMs = Math.max(1, getConfig().getLong("minutes", 30)) * 60_000L;
         disabledWorlds = new HashSet<>(getConfig().getStringList("disabled-worlds"));
         store = new GraveStore(getDataFolder(), getLogger());
         store.load();
