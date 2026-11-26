@@ -1,5 +1,5 @@
 name: Graves
-version: 1.0.0
+version: 1.0.1
 main: th.park.graves.Graves
 api-version: '26.3'
 depend: [packetevents]
