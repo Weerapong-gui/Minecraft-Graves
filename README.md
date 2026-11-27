@@ -50,3 +50,7 @@ python3 -I pack/make_sprites.py      # สร้างไอคอน locator ba
 ต้องใช้ Java 25+ และ Python 3 (ไม่ต้องลง library เพิ่ม)
 
 เช็คลิสต์ทดสอบในเกม: [docs/owner-test-checklist.md](docs/owner-test-checklist.md)
+
+## License
+
+[MIT](LICENSE)
